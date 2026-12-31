@@ -41,17 +41,7 @@
       min-height: 100dvh;
       display: block;
       z-index: 1;
-      background: #000;
-    }
-    .ground {
-      position: fixed;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      height: max(18px, env(safe-area-inset-bottom, 0px));
-      background: #000;
-      z-index: 4;
-      pointer-events: none;
+      background: var(--sky-bot);
     }
     .copy {
       position: fixed;
@@ -134,10 +124,9 @@
     <h1 id="title" hidden>Happy New Year!</h1>
   </div>
   <img class="skyline" src="img/skyline.png?v=5" alt="">
-  <div class="ground" aria-hidden="true"></div>
   <button id="reset" type="button" hidden>Reset</button>
   <script>
-    const SKY = ['#2a3d63', '#1c2d4e', '#000000']
+    const SKY = ['#2a3d63', '#1c2d4e', '#15243f']
     const PALETTE = ['#fff4dd', '#f6d7a0', '#e8b4a2', '#c9d7f2', '#f0c27a', '#f3cfc3']
     const canvas = document.getElementById('c')
     const ctx = canvas.getContext('2d')
