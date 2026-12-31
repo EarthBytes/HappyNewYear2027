@@ -123,12 +123,11 @@
     let boom = false
     let hold = false
     let lastLaunch = 0
-    const bangs = ['audio/bang1.mp3', 'audio/bang2.mp3', 'audio/bang3.mp3', 'audio/bang4.mp3']
-    bangs.concat(['audio/whistle.mp3']).forEach((src) => {
-      const a = new Audio(src)
-      a.preload = 'auto'
-      a.load()
-    })
+    let recent = []
+    const bed = new Audio('audio/fireworks.mp3')
+    bed.loop = true
+    bed.preload = 'auto'
+    bed.volume = 0.92
     const stars = Array.from({ length: 90 }, () => ({
       x: Math.random(),
       y: Math.random() * 0.92,
@@ -136,22 +135,23 @@
       a: 0.35 + Math.random() * 0.55,
     }))
 
-    function playClip(src, vol, rate) {
-      const a = new Audio(src)
-      a.volume = vol
-      a.preservesPitch = false
-      a.playbackRate = rate
-      const p = a.play()
+    function unlockAudio() {
+      bed.muted = true
+      const p = bed.play()
+      if (p && p.catch) p.catch(() => {})
+      bed.pause()
+      bed.muted = false
+      bed.currentTime = 0
+    }
+    function playBed() {
+      unlockAudio()
+      bed.currentTime = 0
+      const p = bed.play()
       if (p && p.catch) p.catch(() => {})
     }
-    function playBang() {
-      playClip(bangs[(Math.random() * bangs.length) | 0], 0.95, 0.7)
-    }
-    function playWhistle() {
-      playClip('audio/whistle.mp3', 0.16, 0.55)
-    }
-    function unlockAudio() {
-      playClip(bangs[0], 0.001, 1)
+    function stopBed() {
+      bed.pause()
+      bed.currentTime = 0
     }
     addEventListener('pointerdown', unlockAudio, { once: true })
     addEventListener('keydown', unlockAudio, { once: true })
@@ -184,31 +184,71 @@
       bursts.push({ x, y, col, spokes, life: 1, fade: 0.006 + Math.random() * 0.004, rot: (Math.random() - 0.5) * 0.004 })
     }
 
-    function launch() {
-      const x = w * (0.08 + Math.random() * 0.84)
-      const y = h * (0.1 + Math.random() * 0.62)
+    function farEnough(x, y, min) {
+      return recent.every((p) => Math.hypot(p.x - x, p.y - y) > min)
+    }
+
+    function spawn(kind) {
+      const min = Math.min(w, h) * (kind === 'near' ? 0.26 : 0.2)
+      for (let n = 0; n < 28; n++) {
+        let x, y, scale
+        if (kind === 'near') {
+          x = w * (0.3 + Math.random() * 0.4)
+          y = h * (0.3 + Math.random() * 0.28)
+          scale = 1.1 + Math.random() * 0.45
+        } else {
+          const slot = (Math.random() * 4) | 0
+          if (slot === 0) {
+            x = w * (0.06 + Math.random() * 0.88)
+            y = h * (0.05 + Math.random() * 0.16)
+          } else if (slot === 1) {
+            x = w * (0.03 + Math.random() * 0.16)
+            y = h * (0.14 + Math.random() * 0.52)
+          } else if (slot === 2) {
+            x = w * (0.81 + Math.random() * 0.16)
+            y = h * (0.14 + Math.random() * 0.52)
+          } else {
+            x = w * (Math.random() < 0.5 ? 0.05 + Math.random() * 0.2 : 0.75 + Math.random() * 0.2)
+            y = h * (0.58 + Math.random() * 0.2)
+          }
+          scale = 0.38 + Math.random() * 0.28
+        }
+        if (farEnough(x, y, min)) return { x, y, scale }
+      }
+      return kind === 'near'
+        ? { x: w * 0.5, y: h * 0.42, scale: 1.2 }
+        : { x: w * (Math.random() < 0.5 ? 0.12 : 0.88), y: h * 0.16, scale: 0.5 }
+    }
+
+    function launch(kind) {
+      const p = spawn(kind)
       const col = PALETTE[(Math.random() * PALETTE.length) | 0]
-      burst(x, y, col, 0.85 + Math.random() * 0.5)
-      playWhistle()
-      playBang()
+      burst(p.x, p.y, col, p.scale)
+      recent.push(p)
+      if (recent.length > 8) recent = recent.slice(-8)
     }
 
     function startShow() {
       if (boom) return
-      unlockAudio()
       boom = true
       hold = false
       clock.classList.add('off')
       title.hidden = false
       resetBtn.hidden = false
-      for (let i = 0; i < 4; i++) setTimeout(launch, i * 220)
+      playBed()
+      launch('near')
+      setTimeout(() => launch('far'), 180)
+      setTimeout(() => launch('far'), 360)
+      setTimeout(() => launch('near'), 520)
     }
 
     function resetShow() {
       boom = false
       hold = true
       bursts = []
+      recent = []
       lastLaunch = 0
+      stopBed()
       clock.classList.remove('off')
       clock.textContent = stamp(target - Date.now())
       title.hidden = true
@@ -258,10 +298,11 @@
         startShow()
       }
 
-      if (boom && now - lastLaunch > 420) {
+      if (boom && now - lastLaunch > 480) {
         lastLaunch = now
-        launch()
-        if (Math.random() < 0.35) launch()
+        launch(Math.random() < 0.45 ? 'near' : 'far')
+        if (Math.random() < 0.55) launch('far')
+        if (Math.random() < 0.22) launch('near')
       }
 
       paintSky()
