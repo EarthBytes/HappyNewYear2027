@@ -10,7 +10,7 @@
   <title>New Year in London</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700,900&family=Outfit:wght@500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700,900&display=swap" rel="stylesheet">
   <style>
     :root {
       --sky-top: #2a3d63;
@@ -73,26 +73,6 @@
       font-size: clamp(3.4rem, 11vw, 8.2rem);
       font-variant-numeric: tabular-nums;
     }
-    #reset {
-      position: fixed;
-      right: 1.4rem;
-      top: 1.2rem;
-      left: auto;
-      transform: none;
-      appearance: none;
-      border: 1px solid rgba(255, 244, 221, 0.35);
-      padding: 0.55rem 1.15rem;
-      border-radius: 999px;
-      font: 600 0.72rem/1 Outfit, ui-sans-serif, system-ui, sans-serif;
-      letter-spacing: 0.18em;
-      text-transform: uppercase;
-      color: var(--cream);
-      background: rgba(10, 20, 36, 0.35);
-      cursor: pointer;
-      z-index: 6;
-      pointer-events: auto;
-    }
-    #reset[hidden] { display: none; }
     @media (max-width: 720px) {
       h1 { font-size: clamp(3.4rem, 16vw, 5.4rem); max-width: 8ch; margin-left: auto; margin-right: auto; }
     }
@@ -104,7 +84,6 @@
     <div id="clock">00:00:00</div>
     <h1 id="title" hidden>Happy New Year!</h1>
   </div>
-  <button id="reset" type="button" hidden>Reset</button>
   <script>
     const SKY = ['#2a3d63', '#1c2d4e', '#15243f']
     const PALETTE = ['#fff4dd', '#f6d7a0', '#e8b4a2', '#c9d7f2', '#f0c27a', '#f3cfc3']
@@ -112,7 +91,6 @@
     const ctx = canvas.getContext('2d')
     const clock = document.getElementById('clock')
     const title = document.getElementById('title')
-    const resetBtn = document.getElementById('reset')
     const demo = Number(new URLSearchParams(location.search).get('demo'))
     const target = Number.isFinite(demo) && demo > 0
       ? Date.now() + demo * 1000
@@ -234,25 +212,11 @@
       hold = false
       clock.classList.add('off')
       title.hidden = false
-      resetBtn.hidden = false
       playBed()
       launch('near')
       setTimeout(() => launch('far'), 180)
       setTimeout(() => launch('far'), 360)
       setTimeout(() => launch('near'), 520)
-    }
-
-    function resetShow() {
-      boom = false
-      hold = true
-      bursts = []
-      recent = []
-      lastLaunch = 0
-      stopBed()
-      clock.classList.remove('off')
-      clock.textContent = stamp(target - Date.now())
-      title.hidden = true
-      resetBtn.hidden = true
     }
 
     addEventListener('keydown', (e) => {
@@ -261,7 +225,6 @@
         startShow()
       }
     })
-    resetBtn.addEventListener('click', resetShow)
 
     function pad(n) { return n < 10 ? '0' + n : '' + n }
     function stamp(ms) {
