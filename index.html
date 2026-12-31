@@ -124,9 +124,12 @@
     let hold = false
     let lastLaunch = 0
     let recent = []
-    let audio = null
-    let noise = null
-    let muted = true
+    const bangs = ['audio/bang1.mp3', 'audio/bang2.mp3', 'audio/bang3.mp3', 'audio/bang4.mp3']
+    bangs.concat(['audio/whistle.mp3']).forEach((src) => {
+      const a = new Audio(src)
+      a.preload = 'auto'
+      a.load()
+    })
     const stars = Array.from({ length: 90 }, () => ({
       x: Math.random(),
       y: Math.random() * 0.92,
@@ -134,48 +137,20 @@
       a: 0.35 + Math.random() * 0.55,
     }))
 
+    function playClip(src, vol) {
+      const a = new Audio(src)
+      a.volume = vol
+      const p = a.play()
+      if (p && p.catch) p.catch(() => {})
+    }
+    function playBang() {
+      playClip(bangs[(Math.random() * bangs.length) | 0], 0.9)
+    }
+    function playWhistle() {
+      playClip('audio/whistle.mp3', 0.22)
+    }
     function unlockAudio() {
-      if (!audio) {
-        audio = new AudioContext()
-        const n = Math.floor(audio.sampleRate * 0.5)
-        noise = audio.createBuffer(1, n, audio.sampleRate)
-        const d = noise.getChannelData(0)
-        for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1
-      }
-      if (audio.state === 'suspended') audio.resume()
-      muted = false
-    }
-    function playNoise(opts) {
-      if (muted || !audio) return
-      const t = audio.currentTime
-      const src = audio.createBufferSource()
-      src.buffer = noise
-      const f = audio.createBiquadFilter()
-      f.type = opts.filter
-      f.frequency.setValueAtTime(opts.from, t)
-      f.frequency.exponentialRampToValueAtTime(Math.max(40, opts.to), t + opts.dur)
-      const g = audio.createGain()
-      g.gain.setValueAtTime(0.0001, t)
-      g.gain.exponentialRampToValueAtTime(opts.vol, t + 0.02)
-      g.gain.exponentialRampToValueAtTime(0.0001, t + opts.dur)
-      src.connect(f).connect(g).connect(audio.destination)
-      src.start(t)
-      src.stop(t + opts.dur + 0.02)
-    }
-    function bang() {
-      if (muted || !audio) return
-      const t = audio.currentTime
-      playNoise({ filter: 'highpass', from: 1200, to: 400, dur: 0.28, vol: 0.28 })
-      const o = audio.createOscillator()
-      o.type = 'sine'
-      o.frequency.setValueAtTime(180 + Math.random() * 40, t)
-      o.frequency.exponentialRampToValueAtTime(45, t + 0.2)
-      const g = audio.createGain()
-      g.gain.setValueAtTime(0.32, t)
-      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22)
-      o.connect(g).connect(audio.destination)
-      o.start(t)
-      o.stop(t + 0.24)
+      playClip(bangs[0], 0.001)
     }
     addEventListener('pointerdown', unlockAudio, { once: true })
     addEventListener('keydown', unlockAudio, { once: true })
@@ -192,20 +167,28 @@
     size()
 
     function burst(x, y, col, scale) {
-      const rays = 22 + ((Math.random() * 14) | 0)
+      const rays = 28 + ((Math.random() * 16) | 0)
       const spokes = []
       for (let i = 0; i < rays; i++) {
-        const a = (Math.PI * 2 * i) / rays + (Math.random() - 0.5) * 0.08
-        const long = Math.random() < 0.45
-        const max = (long ? 46 : 22) * scale * (0.7 + Math.random() * 0.6)
+        const a = (Math.PI * 2 * i) / rays + (Math.random() - 0.5) * 0.14
+        const long = Math.random() < 0.42
+        const max = (long ? 78 : 36) * scale * (0.75 + Math.random() * 0.5)
         spokes.push({
           a,
-          len: max,
+          r: 0,
           max,
-          w: long ? 1.15 : 0.7,
+          vr: max * (0.055 + Math.random() * 0.03),
+          drag: 0.935 + Math.random() * 0.03,
+          w: long ? 1.7 : 0.95,
         })
       }
-      bursts.push({ x, y, col, spokes, life: 1, fade: 0.006 + Math.random() * 0.004, rot: (Math.random() - 0.5) * 0.004 })
+      bursts.push({
+        x, y, col, spokes,
+        life: 1,
+        fade: 0.01 + Math.random() * 0.008,
+        rot: (Math.random() - 0.5) * 0.012,
+        vy: -0.15,
+      })
     }
 
     function farEnough(x, y, min) {
@@ -248,7 +231,8 @@
       const p = spawn(kind)
       const col = PALETTE[(Math.random() * PALETTE.length) | 0]
       burst(p.x, p.y, col, p.scale)
-      bang()
+      playWhistle()
+      playBang()
       recent.push(p)
       if (recent.length > 8) recent = recent.slice(-8)
     }
@@ -273,7 +257,6 @@
       bursts = []
       recent = []
       lastLaunch = 0
-      muted = true
       clock.classList.remove('off')
       clock.textContent = stamp(target - Date.now())
       title.hidden = true
@@ -323,39 +306,56 @@
         startShow()
       }
 
-      if (boom && now - lastLaunch > 480) {
+      if (boom && now - lastLaunch > 210 + Math.random() * 120) {
         lastLaunch = now
-        launch(Math.random() < 0.45 ? 'near' : 'far')
-        if (Math.random() < 0.55) launch('far')
-        if (Math.random() < 0.22) launch('near')
+        launch(Math.random() < 0.4 ? 'near' : 'far')
+        if (Math.random() < 0.65) launch('far')
+        if (Math.random() < 0.28) launch('near')
       }
 
       paintSky()
       paintStars()
 
+      ctx.globalCompositeOperation = 'lighter'
       for (let i = bursts.length - 1; i >= 0; i--) {
         const b = bursts[i]
         b.life -= b.fade
+        b.vy += 0.018
+        b.y += b.vy
         if (b.life <= 0) {
           bursts.splice(i, 1)
           continue
         }
         ctx.save()
         ctx.translate(b.x, b.y)
-        ctx.rotate((1 - b.life) * 8 * b.rot)
-        ctx.globalAlpha = Math.max(0, b.life)
+        ctx.rotate((1 - b.life) * 6 * b.rot)
         ctx.strokeStyle = b.col
+        ctx.fillStyle = '#fff8ea'
         ctx.lineCap = 'round'
+        const grow = Math.min(1, (1 - b.life) * 3.2)
+        const hollow = Math.max(0, 1 - b.life - 0.18)
         for (const s of b.spokes) {
-          s.len += (s.max - s.len) * 0.12
-          ctx.lineWidth = s.w
+          s.vr *= s.drag
+          s.r += s.vr
+          const outer = Math.min(s.r, s.max)
+          const inner = outer * hollow * 0.85
+          ctx.globalAlpha = Math.max(0, b.life) * 0.95
+          ctx.lineWidth = s.w * (0.55 + b.life * 0.7)
           ctx.beginPath()
-          ctx.moveTo(Math.cos(s.a) * 3, Math.sin(s.a) * 3)
-          ctx.lineTo(Math.cos(s.a) * s.len, Math.sin(s.a) * s.len)
+          ctx.moveTo(Math.cos(s.a) * inner, Math.sin(s.a) * inner)
+          ctx.lineTo(Math.cos(s.a) * outer, Math.sin(s.a) * outer)
           ctx.stroke()
+          if (grow < 0.92 && b.life > 0.2) {
+            ctx.globalAlpha = Math.max(0, b.life) * 0.8
+            ctx.beginPath()
+            ctx.arc(Math.cos(s.a) * outer, Math.sin(s.a) * outer, 1.15 + s.w * 0.4, 0, Math.PI * 2)
+            ctx.fill()
+          }
         }
         ctx.restore()
       }
+      ctx.globalCompositeOperation = 'source-over'
+      ctx.globalAlpha = 1
 
       requestAnimationFrame(step)
     }
