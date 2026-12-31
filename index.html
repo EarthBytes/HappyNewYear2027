@@ -108,9 +108,12 @@
     let hold = false
     let lastLaunch = 0
     let recent = []
-    const whistle = new Audio('audio/whistle.mp3')
-    whistle.preload = 'auto'
-    whistle.load()
+    const bangs = ['audio/bang1.mp3', 'audio/bang2.mp3', 'audio/bang3.mp3', 'audio/bang4.mp3']
+    bangs.concat(['audio/whistle.mp3']).forEach((src) => {
+      const a = new Audio(src)
+      a.preload = 'auto'
+      a.load()
+    })
     const stars = Array.from({ length: 90 }, () => ({
       x: Math.random(),
       y: Math.random() * 0.92,
@@ -118,17 +121,22 @@
       a: 0.35 + Math.random() * 0.55,
     }))
 
-    function playWhistle() {
-      const a = new Audio('audio/whistle.mp3')
-      a.volume = 0.4
+    function playClip(src, vol, rate) {
+      const a = new Audio(src)
+      a.volume = vol
+      a.preservesPitch = false
+      a.playbackRate = rate
       const p = a.play()
       if (p && p.catch) p.catch(() => {})
     }
+    function playWhistle() {
+      playClip('audio/whistle.mp3', 0.28, 0.82)
+    }
+    function playBang() {
+      playClip(bangs[(Math.random() * bangs.length) | 0], 0.88, 1)
+    }
     function unlockAudio() {
-      const a = new Audio('audio/whistle.mp3')
-      a.volume = 0.001
-      const p = a.play()
-      if (p && p.catch) p.catch(() => {})
+      playClip(bangs[0], 0.001, 1)
     }
     addEventListener('pointerdown', () => {
       unlockAudio()
@@ -213,6 +221,7 @@
       const col = PALETTE[(Math.random() * PALETTE.length) | 0]
       burst(p.x, p.y, col, p.scale)
       playWhistle()
+      playBang()
       recent.push(p)
       if (recent.length > 8) recent = recent.slice(-8)
     }
