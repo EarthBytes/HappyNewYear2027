@@ -177,12 +177,16 @@
 
     function launch() {
       playWhistle()
+      const left = Math.random() < 0.5
+      const x = left
+        ? w * (0.04 + Math.random() * 0.26)
+        : w * (0.70 + Math.random() * 0.26)
       rockets.push({
-        x: w * (0.14 + Math.random() * 0.72),
-        y: h * 0.96,
-        vx: (Math.random() - 0.5) * 1.2,
-        vy: -(7.2 + Math.random() * 3.8),
-        peak: h * (0.08 + Math.random() * 0.22),
+        x,
+        y: h * 0.98,
+        vx: (Math.random() - 0.5) * 1.4,
+        vy: -(6.5 + Math.random() * 5),
+        peak: h * (0.08 + Math.random() * 0.62),
         col: PALETTE[(Math.random() * PALETTE.length) | 0],
       })
     }
