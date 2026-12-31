@@ -123,8 +123,12 @@
     let boom = false
     let hold = false
     let lastLaunch = 0
-    let lastBang = 0
     const bangs = ['audio/bang1.mp3', 'audio/bang2.mp3', 'audio/bang3.mp3', 'audio/bang4.mp3']
+    bangs.concat(['audio/whistle.mp3']).forEach((src) => {
+      const a = new Audio(src)
+      a.preload = 'auto'
+      a.load()
+    })
     const stars = Array.from({ length: 90 }, () => ({
       x: Math.random(),
       y: Math.random() * 0.92,
@@ -141,11 +145,16 @@
       if (p && p.catch) p.catch(() => {})
     }
     function playBang() {
-      const now = performance.now()
-      if (now - lastBang < 180) return
-      lastBang = now
-      playClip(bangs[(Math.random() * bangs.length) | 0], 0.72, 0.68)
+      playClip(bangs[(Math.random() * bangs.length) | 0], 0.95, 0.7)
     }
+    function playWhistle() {
+      playClip('audio/whistle.mp3', 0.16, 0.55)
+    }
+    function unlockAudio() {
+      playClip(bangs[0], 0.001, 1)
+    }
+    addEventListener('pointerdown', unlockAudio, { once: true })
+    addEventListener('keydown', unlockAudio, { once: true })
 
     function size() {
       dpr = Math.min(devicePixelRatio || 1, 2)
@@ -176,21 +185,17 @@
     }
 
     function launch() {
-      const left = Math.random() < 0.5
-      const x = left
-        ? w * (0.02 + Math.random() * 0.16)
-        : w * (0.82 + Math.random() * 0.16)
-      const y = Math.random() < 0.45
-        ? h * (0.06 + Math.random() * 0.2)
-        : h * (0.6 + Math.random() * 0.3)
+      const x = w * (0.08 + Math.random() * 0.84)
+      const y = h * (0.1 + Math.random() * 0.62)
       const col = PALETTE[(Math.random() * PALETTE.length) | 0]
-      burst(x, y, col, 1)
-      if (Math.random() < 0.35) burst(x, y, PALETTE[(Math.random() * PALETTE.length) | 0], 0.55)
+      burst(x, y, col, 0.85 + Math.random() * 0.5)
+      playWhistle()
       playBang()
     }
 
     function startShow() {
       if (boom) return
+      unlockAudio()
       boom = true
       hold = false
       clock.classList.add('off')
