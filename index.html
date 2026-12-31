@@ -45,10 +45,10 @@
     }
     .copy {
       position: fixed;
-      left: 0;
-      right: 0;
-      top: 5.5vh;
+      inset: 0;
       z-index: 5;
+      display: grid;
+      place-items: center;
       text-align: center;
       pointer-events: none;
       user-select: none;
@@ -73,20 +73,6 @@
       font-size: clamp(3.4rem, 11vw, 8.2rem);
       font-variant-numeric: tabular-nums;
     }
-    .skyline {
-      position: fixed;
-      left: 50%;
-      bottom: 0;
-      width: 100%;
-      height: auto;
-      max-height: 52vh;
-      transform: translateX(-50%);
-      object-fit: contain;
-      object-position: center bottom;
-      z-index: 3;
-      pointer-events: none;
-      display: block;
-    }
     #reset {
       position: fixed;
       right: 1.4rem;
@@ -108,12 +94,7 @@
     }
     #reset[hidden] { display: none; }
     @media (max-width: 720px) {
-      .copy { top: max(7vh, calc(env(safe-area-inset-top) + 2.4rem)); }
       h1 { font-size: clamp(3.4rem, 16vw, 5.4rem); max-width: 8ch; margin-left: auto; margin-right: auto; }
-      .skyline {
-        width: 124%;
-        max-height: none;
-      }
     }
   </style>
 </head>
@@ -123,7 +104,6 @@
     <div id="clock">00:00:00</div>
     <h1 id="title" hidden>Happy New Year!</h1>
   </div>
-  <img class="skyline" src="img/skyline.png?v=5" alt="">
   <button id="reset" type="button" hidden>Reset</button>
   <script>
     const SKY = ['#2a3d63', '#1c2d4e', '#15243f']
@@ -147,7 +127,7 @@
     const bangs = ['audio/bang1.mp3', 'audio/bang2.mp3', 'audio/bang3.mp3', 'audio/bang4.mp3']
     const stars = Array.from({ length: 90 }, () => ({
       x: Math.random(),
-      y: Math.random() * 0.62,
+      y: Math.random() * 0.92,
       r: Math.random() < 0.15 ? 1.4 : 0.7,
       a: 0.35 + Math.random() * 0.55,
     }))
@@ -199,7 +179,7 @@
       playWhistle()
       rockets.push({
         x: w * (0.14 + Math.random() * 0.72),
-        y: h * 0.78,
+        y: h * 0.96,
         vx: (Math.random() - 0.5) * 1.2,
         vy: -(7.2 + Math.random() * 3.8),
         peak: h * (0.08 + Math.random() * 0.22),
