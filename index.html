@@ -137,7 +137,10 @@
       bed.pause()
       bed.currentTime = 0
     }
-    addEventListener('pointerdown', unlockAudio, { once: true })
+    addEventListener('pointerdown', () => {
+      unlockAudio()
+      startShow()
+    }, { once: true })
     addEventListener('keydown', unlockAudio, { once: true })
 
     function size() {
