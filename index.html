@@ -124,10 +124,9 @@
     let hold = false
     let lastLaunch = 0
     let recent = []
-    const bed = new Audio('audio/fireworks.mp3')
-    bed.loop = true
-    bed.preload = 'auto'
-    bed.volume = 0.92
+    let audio = null
+    let noise = null
+    let muted = true
     const stars = Array.from({ length: 90 }, () => ({
       x: Math.random(),
       y: Math.random() * 0.92,
@@ -136,22 +135,47 @@
     }))
 
     function unlockAudio() {
-      bed.muted = true
-      const p = bed.play()
-      if (p && p.catch) p.catch(() => {})
-      bed.pause()
-      bed.muted = false
-      bed.currentTime = 0
+      if (!audio) {
+        audio = new AudioContext()
+        const n = Math.floor(audio.sampleRate * 0.5)
+        noise = audio.createBuffer(1, n, audio.sampleRate)
+        const d = noise.getChannelData(0)
+        for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1
+      }
+      if (audio.state === 'suspended') audio.resume()
+      muted = false
     }
-    function playBed() {
-      unlockAudio()
-      bed.currentTime = 0
-      const p = bed.play()
-      if (p && p.catch) p.catch(() => {})
+    function playNoise(opts) {
+      if (muted || !audio) return
+      const t = audio.currentTime
+      const src = audio.createBufferSource()
+      src.buffer = noise
+      const f = audio.createBiquadFilter()
+      f.type = opts.filter
+      f.frequency.setValueAtTime(opts.from, t)
+      f.frequency.exponentialRampToValueAtTime(Math.max(40, opts.to), t + opts.dur)
+      const g = audio.createGain()
+      g.gain.setValueAtTime(0.0001, t)
+      g.gain.exponentialRampToValueAtTime(opts.vol, t + 0.02)
+      g.gain.exponentialRampToValueAtTime(0.0001, t + opts.dur)
+      src.connect(f).connect(g).connect(audio.destination)
+      src.start(t)
+      src.stop(t + opts.dur + 0.02)
     }
-    function stopBed() {
-      bed.pause()
-      bed.currentTime = 0
+    function bang() {
+      if (muted || !audio) return
+      const t = audio.currentTime
+      playNoise({ filter: 'highpass', from: 1200, to: 400, dur: 0.28, vol: 0.28 })
+      const o = audio.createOscillator()
+      o.type = 'sine'
+      o.frequency.setValueAtTime(180 + Math.random() * 40, t)
+      o.frequency.exponentialRampToValueAtTime(45, t + 0.2)
+      const g = audio.createGain()
+      g.gain.setValueAtTime(0.32, t)
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22)
+      o.connect(g).connect(audio.destination)
+      o.start(t)
+      o.stop(t + 0.24)
     }
     addEventListener('pointerdown', unlockAudio, { once: true })
     addEventListener('keydown', unlockAudio, { once: true })
@@ -224,6 +248,7 @@
       const p = spawn(kind)
       const col = PALETTE[(Math.random() * PALETTE.length) | 0]
       burst(p.x, p.y, col, p.scale)
+      bang()
       recent.push(p)
       if (recent.length > 8) recent = recent.slice(-8)
     }
@@ -235,7 +260,7 @@
       clock.classList.add('off')
       title.hidden = false
       resetBtn.hidden = false
-      playBed()
+      unlockAudio()
       launch('near')
       setTimeout(() => launch('far'), 180)
       setTimeout(() => launch('far'), 360)
@@ -248,7 +273,7 @@
       bursts = []
       recent = []
       lastLaunch = 0
-      stopBed()
+      muted = true
       clock.classList.remove('off')
       clock.textContent = stamp(target - Date.now())
       title.hidden = true
