@@ -160,7 +160,7 @@
         const max = (long ? 46 : 22) * scale * (0.7 + Math.random() * 0.6)
         spokes.push({
           a,
-          len: max,
+          len: 0,
           max,
           w: long ? 1.15 : 0.7,
         })
@@ -242,6 +242,10 @@
     addEventListener('keydown', (e) => {
       if (e.key === 'x' || e.key === 'X') {
         e.preventDefault()
+        boom = false
+        bursts = []
+        recent = []
+        lastLaunch = 0
         startShow()
       }
     })
