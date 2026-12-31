@@ -119,7 +119,7 @@
       : new Date(2027, 0, 1).getTime()
 
     let w = 0, h = 0, dpr = 1
-    let rockets = [], bursts = []
+    let bursts = []
     let boom = false
     let hold = false
     let lastLaunch = 0
@@ -140,7 +140,6 @@
       const p = a.play()
       if (p && p.catch) p.catch(() => {})
     }
-    function playWhistle() { playClip('audio/whistle.mp3', 0.1, 0.55) }
     function playBang() {
       const now = performance.now()
       if (now - lastBang < 180) return
@@ -165,10 +164,11 @@
       for (let i = 0; i < rays; i++) {
         const a = (Math.PI * 2 * i) / rays + (Math.random() - 0.5) * 0.08
         const long = Math.random() < 0.45
+        const max = (long ? 46 : 22) * scale * (0.7 + Math.random() * 0.6)
         spokes.push({
           a,
-          len: 0,
-          max: (long ? 46 : 22) * scale * (0.7 + Math.random() * 0.6),
+          len: max,
+          max,
           w: long ? 1.15 : 0.7,
         })
       }
@@ -176,19 +176,17 @@
     }
 
     function launch() {
-      playWhistle()
       const left = Math.random() < 0.5
       const x = left
-        ? w * (0.04 + Math.random() * 0.26)
-        : w * (0.70 + Math.random() * 0.26)
-      rockets.push({
-        x,
-        y: h * 0.98,
-        vx: (Math.random() - 0.5) * 1.4,
-        vy: -(6.5 + Math.random() * 5),
-        peak: h * (0.08 + Math.random() * 0.62),
-        col: PALETTE[(Math.random() * PALETTE.length) | 0],
-      })
+        ? w * (0.02 + Math.random() * 0.16)
+        : w * (0.82 + Math.random() * 0.16)
+      const y = Math.random() < 0.45
+        ? h * (0.06 + Math.random() * 0.2)
+        : h * (0.6 + Math.random() * 0.3)
+      const col = PALETTE[(Math.random() * PALETTE.length) | 0]
+      burst(x, y, col, 1)
+      if (Math.random() < 0.35) burst(x, y, PALETTE[(Math.random() * PALETTE.length) | 0], 0.55)
+      playBang()
     }
 
     function startShow() {
@@ -204,7 +202,6 @@
     function resetShow() {
       boom = false
       hold = true
-      rockets = []
       bursts = []
       lastLaunch = 0
       clock.classList.remove('off')
@@ -264,19 +261,6 @@
 
       paintSky()
       paintStars()
-
-      for (let i = rockets.length - 1; i >= 0; i--) {
-        const r = rockets[i]
-        r.x += r.vx
-        r.y += r.vy
-        r.vy += 0.11
-        if (r.y <= r.peak || r.vy >= 0) {
-          burst(r.x, r.y, r.col, 1)
-          if (Math.random() < 0.4) burst(r.x, r.y, PALETTE[(Math.random() * PALETTE.length) | 0], 0.55)
-          playBang()
-          rockets.splice(i, 1)
-        }
-      }
 
       for (let i = bursts.length - 1; i >= 0; i--) {
         const b = bursts[i]
