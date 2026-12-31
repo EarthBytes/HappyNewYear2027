@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Cache-Control" content="no-store">
+  <title>New Year in London</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700,900&family=Outfit:wght@500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --sky-top: #2a3d63;
+      --sky-mid: #1c2d4e;
+      --sky-bot: #15243f;
+      --ink: #0a1424;
+      --cream: #fff4dd;
+      --cream-dim: rgba(255, 244, 221, 0.72);
+    }
+    html, body {
+      margin: 0;
+      height: 100%;
+      overflow: hidden;
+      background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 46%, var(--sky-bot) 100%);
+      color: var(--cream);
+    }
+    canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 1;
+    }
+    .copy {
+      position: fixed;
+      left: 0;
+      right: 0;
+      top: 5.5vh;
+      z-index: 5;
+      text-align: center;
+      pointer-events: none;
+      user-select: none;
+      padding: 0 5vw;
+    }
+    h1, #clock {
+      margin: 0;
+      font-family: Fraunces, ui-serif, Georgia, serif;
+      font-optical-sizing: auto;
+      font-weight: 900;
+      font-style: normal;
+      color: var(--cream);
+      letter-spacing: -0.04em;
+      line-height: 0.95;
+      text-shadow: 0 10px 28px rgba(8, 14, 28, 0.35);
+    }
+    h1 {
+      font-size: clamp(3.1rem, 9.4vw, 7.4rem);
+    }
+    h1[hidden], #clock.off { display: none; }
+    #clock {
+      font-size: clamp(3.4rem, 11vw, 8.2rem);
+      font-variant-numeric: tabular-nums;
+    }
+    .skyline {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      width: 100%;
+      height: auto;
+      max-height: 62vh;
+      object-fit: contain;
+      object-position: center bottom;
+      z-index: 3;
+      pointer-events: none;
+      display: block;
+    }
+    #reset {
+      position: fixed;
+      right: 1.4rem;
+      top: 1.2rem;
+      left: auto;
+      transform: none;
+      appearance: none;
+      border: 1px solid rgba(255, 244, 221, 0.35);
+      padding: 0.55rem 1.15rem;
+      border-radius: 999px;
+      font: 600 0.72rem/1 Outfit, ui-sans-serif, system-ui, sans-serif;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--cream);
+      background: rgba(10, 20, 36, 0.35);
+      cursor: pointer;
+      z-index: 6;
+      pointer-events: auto;
+    }
+    #reset[hidden] { display: none; }
+    @media (max-width: 720px) {
+      .copy { top: 8vh; }
+      h1 { font-size: clamp(3.4rem, 16vw, 5.4rem); max-width: 8ch; margin-left: auto; margin-right: auto; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <div class="copy">
+    <div id="clock">00:00:00</div>
+    <h1 id="title" hidden>Happy New Year!</h1>
+  </div>
+  <img class="skyline" src="img/skyline.png?v=5" alt="">
+  <button id="reset" type="button" hidden>Reset</button>
+  <script>
+    const SKY = ['#2a3d63', '#1c2d4e', '#15243f']
+    const PALETTE = ['#fff4dd', '#f6d7a0', '#e8b4a2', '#c9d7f2', '#f0c27a', '#f3cfc3']
+    const canvas = document.getElementById('c')
+    const ctx = canvas.getContext('2d')
+    const clock = document.getElementById('clock')
+    const title = document.getElementById('title')
+    const resetBtn = document.getElementById('reset')
+    const demo = Number(new URLSearchParams(location.search).get('demo'))
+    const target = Number.isFinite(demo) && demo > 0
+      ? Date.now() + demo * 1000
+      : new Date(2027, 0, 1).getTime()
+
+    let w = 0, h = 0, dpr = 1
+    let rockets = [], bursts = []
+    let boom = false
+    let hold = false
+    let lastLaunch = 0
+    let lastBang = 0
+    const bangs = ['audio/bang1.mp3', 'audio/bang2.mp3', 'audio/bang3.mp3', 'audio/bang4.mp3']
+    const stars = Array.from({ length: 90 }, () => ({
+      x: Math.random(),
+      y: Math.random() * 0.62,
+      r: Math.random() < 0.15 ? 1.4 : 0.7,
+      a: 0.35 + Math.random() * 0.55,
+    }))
+
+    function playClip(src, vol, rate) {
+      const a = new Audio(src)
+      a.volume = vol
+      a.preservesPitch = false
+      a.playbackRate = rate
+      const p = a.play()
+      if (p && p.catch) p.catch(() => {})
+    }
+    function playWhistle() { playClip('audio/whistle.mp3', 0.1, 0.55) }
+    function playBang() {
+      const now = performance.now()
+      if (now - lastBang < 180) return
+      lastBang = now
+      playClip(bangs[(Math.random() * bangs.length) | 0], 0.72, 0.68)
+    }
+
+    function size() {
+      dpr = Math.min(devicePixelRatio || 1, 2)
+      w = innerWidth
+      h = innerHeight
+      canvas.width = (w * dpr) | 0
+      canvas.height = (h * dpr) | 0
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+    }
+    addEventListener('resize', size)
+    size()
+
+    function burst(x, y, col, scale) {
+      const rays = 22 + ((Math.random() * 14) | 0)
+      const spokes = []
+      for (let i = 0; i < rays; i++) {
+        const a = (Math.PI * 2 * i) / rays + (Math.random() - 0.5) * 0.08
+        const long = Math.random() < 0.45
+        spokes.push({
+          a,
+          len: 0,
+          max: (long ? 46 : 22) * scale * (0.7 + Math.random() * 0.6),
+          w: long ? 1.15 : 0.7,
+        })
+      }
+      bursts.push({ x, y, col, spokes, life: 1, fade: 0.006 + Math.random() * 0.004, rot: (Math.random() - 0.5) * 0.004 })
+    }
+
+    function launch() {
+      playWhistle()
+      rockets.push({
+        x: w * (0.14 + Math.random() * 0.72),
+        y: h * 0.78,
+        vx: (Math.random() - 0.5) * 1.2,
+        vy: -(7.2 + Math.random() * 3.8),
+        peak: h * (0.08 + Math.random() * 0.22),
+        col: PALETTE[(Math.random() * PALETTE.length) | 0],
+      })
+    }
+
+    function startShow() {
+      if (boom) return
+      boom = true
+      hold = false
+      clock.classList.add('off')
+      title.hidden = false
+      resetBtn.hidden = false
+      for (let i = 0; i < 4; i++) setTimeout(launch, i * 220)
+    }
+
+    function resetShow() {
+      boom = false
+      hold = true
+      rockets = []
+      bursts = []
+      lastLaunch = 0
+      clock.classList.remove('off')
+      clock.textContent = stamp(target - Date.now())
+      title.hidden = true
+      resetBtn.hidden = true
+    }
+
+    addEventListener('keydown', (e) => {
+      if (e.key === 'x' || e.key === 'X') {
+        e.preventDefault()
+        startShow()
+      }
+    })
+    resetBtn.addEventListener('click', resetShow)
+
+    function pad(n) { return n < 10 ? '0' + n : '' + n }
+    function stamp(ms) {
+      if (ms <= 0) return '00:00:00'
+      const t = Math.floor(ms / 1000)
+      return pad((t / 3600) | 0) + ':' + pad(((t % 3600) / 60) | 0) + ':' + pad(t % 60)
+    }
+
+    function paintSky() {
+      const g = ctx.createLinearGradient(0, 0, 0, h)
+      g.addColorStop(0, SKY[0])
+      g.addColorStop(0.46, SKY[1])
+      g.addColorStop(1, SKY[2])
+      ctx.fillStyle = g
+      ctx.fillRect(0, 0, w, h)
+    }
+
+    function paintStars() {
+      for (const s of stars) {
+        ctx.globalAlpha = s.a
+        ctx.fillStyle = '#fff4dd'
+        ctx.beginPath()
+        ctx.arc(s.x * w, s.y * h, s.r, 0, Math.PI * 2)
+        ctx.fill()
+      }
+      ctx.globalAlpha = 1
+    }
+
+    function step(now) {
+      const ms = target - Date.now()
+      if (ms > 0) {
+        if (!boom) clock.textContent = stamp(ms)
+      } else if (!hold) {
+        startShow()
+      }
+
+      if (boom && now - lastLaunch > 420) {
+        lastLaunch = now
+        launch()
+        if (Math.random() < 0.35) launch()
+      }
+
+      paintSky()
+      paintStars()
+
+      for (let i = rockets.length - 1; i >= 0; i--) {
+        const r = rockets[i]
+        r.x += r.vx
+        r.y += r.vy
+        r.vy += 0.11
+        if (r.y <= r.peak || r.vy >= 0) {
+          burst(r.x, r.y, r.col, 1)
+          if (Math.random() < 0.4) burst(r.x, r.y, PALETTE[(Math.random() * PALETTE.length) | 0], 0.55)
+          playBang()
+          rockets.splice(i, 1)
+        }
+      }
+
+      for (let i = bursts.length - 1; i >= 0; i--) {
+        const b = bursts[i]
+        b.life -= b.fade
+        if (b.life <= 0) {
+          bursts.splice(i, 1)
+          continue
+        }
+        ctx.save()
+        ctx.translate(b.x, b.y)
+        ctx.rotate((1 - b.life) * 8 * b.rot)
+        ctx.globalAlpha = Math.max(0, b.life)
+        ctx.strokeStyle = b.col
+        ctx.lineCap = 'round'
+        for (const s of b.spokes) {
+          s.len += (s.max - s.len) * 0.12
+          ctx.lineWidth = s.w
+          ctx.beginPath()
+          ctx.moveTo(Math.cos(s.a) * 3, Math.sin(s.a) * 3)
+          ctx.lineTo(Math.cos(s.a) * s.len, Math.sin(s.a) * s.len)
+          ctx.stroke()
+        }
+        ctx.restore()
+      }
+
+      requestAnimationFrame(step)
+    }
+    requestAnimationFrame(step)
+  </script>
+</body>
+</html>
