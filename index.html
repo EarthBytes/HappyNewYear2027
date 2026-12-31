@@ -168,28 +168,20 @@
     size()
 
     function burst(x, y, col, scale) {
-      const rays = 28 + ((Math.random() * 16) | 0)
+      const rays = 22 + ((Math.random() * 14) | 0)
       const spokes = []
       for (let i = 0; i < rays; i++) {
-        const a = (Math.PI * 2 * i) / rays + (Math.random() - 0.5) * 0.14
-        const long = Math.random() < 0.42
-        const max = (long ? 78 : 36) * scale * (0.75 + Math.random() * 0.5)
+        const a = (Math.PI * 2 * i) / rays + (Math.random() - 0.5) * 0.08
+        const long = Math.random() < 0.45
+        const max = (long ? 46 : 22) * scale * (0.7 + Math.random() * 0.6)
         spokes.push({
           a,
-          r: 0,
+          len: max,
           max,
-          vr: max * (0.055 + Math.random() * 0.03),
-          drag: 0.935 + Math.random() * 0.03,
-          w: long ? 1.7 : 0.95,
+          w: long ? 1.15 : 0.7,
         })
       }
-      bursts.push({
-        x, y, col, spokes,
-        life: 1,
-        fade: 0.01 + Math.random() * 0.008,
-        rot: (Math.random() - 0.5) * 0.012,
-        vy: -0.15,
-      })
+      bursts.push({ x, y, col, spokes, life: 1, fade: 0.006 + Math.random() * 0.004, rot: (Math.random() - 0.5) * 0.004 })
     }
 
     function farEnough(x, y, min) {
@@ -245,10 +237,9 @@
       resetBtn.hidden = false
       playBed()
       launch('near')
-      setTimeout(() => launch('far'), 90)
-      setTimeout(() => launch('far'), 170)
-      setTimeout(() => launch('near'), 260)
-      setTimeout(() => launch('far'), 340)
+      setTimeout(() => launch('far'), 180)
+      setTimeout(() => launch('far'), 360)
+      setTimeout(() => launch('near'), 520)
     }
 
     function resetShow() {
@@ -307,56 +298,39 @@
         startShow()
       }
 
-      if (boom && now - lastLaunch > 210 + Math.random() * 120) {
+      if (boom && now - lastLaunch > 480) {
         lastLaunch = now
-        launch(Math.random() < 0.4 ? 'near' : 'far')
-        if (Math.random() < 0.65) launch('far')
-        if (Math.random() < 0.28) launch('near')
+        launch(Math.random() < 0.45 ? 'near' : 'far')
+        if (Math.random() < 0.55) launch('far')
+        if (Math.random() < 0.22) launch('near')
       }
 
       paintSky()
       paintStars()
 
-      ctx.globalCompositeOperation = 'lighter'
       for (let i = bursts.length - 1; i >= 0; i--) {
         const b = bursts[i]
         b.life -= b.fade
-        b.vy += 0.018
-        b.y += b.vy
         if (b.life <= 0) {
           bursts.splice(i, 1)
           continue
         }
         ctx.save()
         ctx.translate(b.x, b.y)
-        ctx.rotate((1 - b.life) * 6 * b.rot)
+        ctx.rotate((1 - b.life) * 8 * b.rot)
+        ctx.globalAlpha = Math.max(0, b.life)
         ctx.strokeStyle = b.col
-        ctx.fillStyle = '#fff8ea'
         ctx.lineCap = 'round'
-        const grow = Math.min(1, (1 - b.life) * 3.2)
-        const hollow = Math.max(0, 1 - b.life - 0.18)
         for (const s of b.spokes) {
-          s.vr *= s.drag
-          s.r += s.vr
-          const outer = Math.min(s.r, s.max)
-          const inner = outer * hollow * 0.85
-          ctx.globalAlpha = Math.max(0, b.life) * 0.95
-          ctx.lineWidth = s.w * (0.55 + b.life * 0.7)
+          s.len += (s.max - s.len) * 0.12
+          ctx.lineWidth = s.w
           ctx.beginPath()
-          ctx.moveTo(Math.cos(s.a) * inner, Math.sin(s.a) * inner)
-          ctx.lineTo(Math.cos(s.a) * outer, Math.sin(s.a) * outer)
+          ctx.moveTo(Math.cos(s.a) * 3, Math.sin(s.a) * 3)
+          ctx.lineTo(Math.cos(s.a) * s.len, Math.sin(s.a) * s.len)
           ctx.stroke()
-          if (grow < 0.92 && b.life > 0.2) {
-            ctx.globalAlpha = Math.max(0, b.life) * 0.8
-            ctx.beginPath()
-            ctx.arc(Math.cos(s.a) * outer, Math.sin(s.a) * outer, 1.15 + s.w * 0.4, 0, Math.PI * 2)
-            ctx.fill()
-          }
         }
         ctx.restore()
       }
-      ctx.globalCompositeOperation = 'source-over'
-      ctx.globalAlpha = 1
 
       requestAnimationFrame(step)
     }
