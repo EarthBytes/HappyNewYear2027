@@ -138,11 +138,6 @@
     function unlockAudio() {
       playClip(bangs[0], 0.001, 1)
     }
-    addEventListener('pointerdown', () => {
-      unlockAudio()
-      startShow()
-    }, { once: true })
-    addEventListener('keydown', unlockAudio, { once: true })
 
     function size() {
       dpr = Math.min(devicePixelRatio || 1, 2)
@@ -252,17 +247,6 @@
       resetBtn.hidden = true
     }
 
-    addEventListener('keydown', (e) => {
-      if (e.key === 'x' || e.key === 'X') {
-        e.preventDefault()
-        boom = false
-        bursts = []
-        recent = []
-        lastLaunch = 0
-        startShow()
-      }
-    })
-    resetBtn.addEventListener('click', resetShow)
 
     function pad(n) { return n < 10 ? '0' + n : '' + n }
     function stamp(ms) {
