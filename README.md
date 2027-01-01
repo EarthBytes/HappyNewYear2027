@@ -3,9 +3,7 @@
 Full-screen New Year countdown. Fireworks at local midnight, 1 January 2027.
 
 ```sh
-python3 -m http.server 8080
+https://new-year-xy3f.onrender.com/
 ```
-
-http://localhost:8080/?demo=8 — fireworks in 8 seconds.
 
 Made using Cursor for fun - not my code or work. 
